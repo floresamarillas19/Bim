@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>No recomiendo BIM - Animación Minecraft</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background: #090b10;
+      color: #fff;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Pantalla de inicio */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: radial-gradient(circle at center, #1e293b, #090b10 85%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .mc-panel {
+      background: #27272a;
+      border: 4px solid #000;
+      box-shadow: inset 4px 4px 0 #52525b, inset -4px -4px 0 #18181b, 0 12px 0 #000;
+      padding: 24px 18px;
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .mc-tag {
+      display: inline-block;
+      background: #991b1b;
+      border: 2px solid #000;
+      color: #fecaca;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .mc-panel h1 {
+      font-size: 1.45rem;
+      text-transform: uppercase;
+      text-shadow: 3px 3px 0 #000;
+      margin-bottom: 10px;
+    }
+
+    .mc-panel p {
+      font-size: 0.88rem;
+      color: #d4d4d8;
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    .mc-btn {
+      background: #16a34a;
+      color: #fff;
+      border: 3px solid #000;
+      box-shadow: inset 3px 3px 0 #4ade80, inset -3px -3px 0 #14532d;
+      padding: 12px 22px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .mc-btn:active {
+      transform: translateY(3px);
+    }
+
+    .mc-btn-sm {
+      background: #3f3f46;
+      box-shadow: inset 2px 2px 0 #71717a, inset -2px -2px 0 #18181b;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+    }
+
+    /* HUD superior */
+    .hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent);
+    }
+
+    .hud-step {
+      background: rgba(24, 24, 27, 0.9);
+      border: 2px solid #000;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    /* Escenario principal */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    canvas#mc-world {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Pantalla del celular proyectada en el centro cuando la cámara hace zoom */
+    .phone-overlay {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      width: min(74vw, 310px);
+      height: min(52dvh, 430px);
+      transform: translate(-50%, -50%) scale(0.22);
+      opacity: 0;
+      pointer-events: none;
+      background: #18181b;
+      border: 5px solid #000;
+      box-shadow:
+        inset 3px 3px 0 #52525b,
+        inset -3px -3px 0 #09090b,
+        0 18px 40px rgba(0, 0, 0, 0.85);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+      z-index: 15;
+    }
+
+    .phone-overlay.zoomed {
+      transform: translate(-50%, -52%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .phone-top-bar {
+      height: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .phone-speaker {
+      width: 44px;
+      height: 4px;
+      background: #3f3f46;
+    }
+
+    .phone-display {
+      flex: 1;
+      background: #09090b;
+      border: 2px solid #27272a;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .phone-display img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 5s ease-out;
+    }
+
+    .phone-overlay.zoomed .phone-display img {
+      transform: scale(1.04);
+    }
+
+    /* Tarjeta especial de llamada (Escena 7) */
+    .call-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #450a0a, #09090b 80%);
+      color: #fff;
+    }
+
+    .call-icon {
+      font-size: 2.6rem;
+      margin-bottom: 10px;
+      animation: ring 0.6s steps(2, end) infinite;
+    }
+
+    @keyframes ring {
+      0%, 100% { transform: rotate(-12deg); }
+      50% { transform: rotate(12deg); }
+    }
+
+    .call-badge {
+      background: #dc2626;
+      border: 2px solid #000;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .call-days {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fbbf24;
+      text-shadow: 2px 2px 0 #000;
+      margin-bottom: 8px;
+    }
+
+    .call-sub {
+      font-size: 0.92rem;
+      line-height: 1.4;
+      color: #fecaca;
+      background: rgba(0, 0, 0, 0.5);
+      border: 2px solid #7f1d1d;
+      padding: 8px 10px;
+    }
+
+    /* Subtítulos tipo Minecraft */
+    .subtitle-box {
+      position: relative;
+      z-index: 30;
+      background: #18181b;
+      border-top: 4px solid #000;
+      padding: 10px 14px 12px;
+      text-align: center;
+    }
+
+    .sub-head {
+      font-size: 0.75rem;
+      color: #fbbf24;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .sub-body {
+      font-size: 0.9rem;
+      line-height: 1.38;
+      color: #f8fafc;
+      min-height: 2.7em;
+    }
+
+    .xp-bar {
+      width: 100%;
+      height: 8px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      margin-top: 8px;
+    }
+
+    #xp-fill {
+      height: 100%;
+      width: 0%;
+      background: #4ade80;
+      transition: width 0.3s linear;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla inicial -->
+  <div id="start-screen">
+    <div class="mc-panel">
+      <div class="mc-tag">🎬 Corto Animado • Minecraft</div>
+      <h1>No recomiendo usar BIM</h1>
+      <p>Animación con Steve en mundo de bloques, zoom al celular con las capturas y narración con voz de hombre.</p>
+      <button id="play-btn" class="mc-btn">▶ Reproducir video</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <header class="hud">
+    <span class="hud-step" id="hud-step">ESCENA 1 / 8</span>
+    <div>
+      <button class="mc-btn mc-btn-sm" id="btn-pause">⏸ Pausa</button>
+      <button class="mc-btn mc-btn-sm" id="btn-next">Sig ⏭</button>
+    </div>
+  </header>
+
+  <!-- Escenario animado -->
+  <main class="stage">
+    <canvas id="mc-world"></canvas>
+
+    <!-- Celular que se acerca con zoom cuando se muestran pruebas -->
+    <div class="phone-overlay" id="phone-overlay">
+      <div class="phone-top-bar"><div class="phone-speaker"></div></div>
+      <div class="phone-display">
+        <img id="phone-img" src="BIM.png" alt="Captura" />
+        <div class="call-card" id="call-card">
+          <div class="call-icon">📞</div>
+          <div class="call-badge">LLAMADA A SOPORTE BIM</div>
+          <div class="call-days">15 DÍAS HÁBILES</div>
+          <div class="call-sub">Dicen que darán una <strong>"solución"</strong>, pero <strong>NO la devolución</strong> de los S/ 218.50.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Subtítulos -->
+  <footer class="subtitle-box">
+    <div class="sub-head" id="sub-head">Escena 1</div>
+    <div class="sub-body" id="sub-body">Presiona reproducir para iniciar.</div>
+    <div class="xp-bar"><div id="xp-fill"></div></div>
+    <div id="replay-box" style="display:none;margin-top:10px;">
+      <button class="mc-btn mc-btn-sm" onclick="irEscena(0)">↻ Repetir video</button>
+    </div>
+  </footer>
+
+  <script>
+    // ================= MOTOR VISUAL MINECRAFT (CANVAS) =================
+    const canvas = document.getElementById("mc-world");
+    const ctx = canvas.getContext("2d");
+
+    let w = 0, h = 0;
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    let estadoMundo = {
+      alerta: false,
+      zoomCelular: false,
+      camZoom: 1,
+      camOffsetY: 0,
+      logoImg: new Image()
+    };
+    estadoMundo.logoImg.src = "BIM.png";
+
+    const nubes = [
+      { x: 0.1, y: 0.12, s: 1.0, v: 0.18 },
+      { x: 0.55, y: 0.2, s: 0.8, v: 0.12 },
+      { x: 0.85, y: 0.1, s: 1.15, v: 0.22 }
+    ];
+
+    const particulas = Array.from({ length: 22 }, (_, i) => ({
+      x: (i * 47) % 100 / 100,
+      y: (i * 31) % 100 / 100,
+      size: 6 + (i % 3) * 4,
+      speed: 0.15 + (i % 4) * 0.08
+    }));
+
+    let tiempo = 0;
+    let lastTime = performance.now();
+
+    function dibujarBloque(x, y, size, colorTop, colorFront, colorSide) {
+      ctx.fillStyle = colorFront;
+      ctx.fillRect(x, y, size, size);
+      ctx.fillStyle = colorTop;
+      ctx.fillRect(x, y, size, size * 0.25);
+      ctx.strokeStyle = "#09090b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, size, size);
+    }
+
+    function dibujarArbol(x, groundY) {
+      const b = 26;
+      // Tronco
+      for (let i = 1; i <= 3; i++) {
+        dibujarBloque(x, groundY - i * b, b, "#5d4037", "#4e342e");
+      }
+      // Hojas
+      const hojasY = groundY - 4 * b;
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          dibujarBloque(x + dx * b, hojasY + dy * b, b, "#22c55e", "#15803d");
+        }
+      }
+    }
+
+    function dibujarSteve(cx, groundY, t) {
+      const walk = estadoMundo.zoomCelular ? 0 : Math.sin(t * 7);
+      const bob = Math.abs(walk) * 4;
+      const baseY = groundY - bob;
+
+      ctx.save();
+      ctx.translate(cx, baseY);
+
+      // Sombra en el suelo
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillRect(-34, -4, 68, 10);
+
+      // Piernas (pantalón azul + zapatos grises)
+      const legSwing = walk * 7;
+      // Pierna izquierda
+      ctx.fillStyle = "#1e3a8a";
+      ctx.fillRect(-20, -68 + legSwing * 0.4, 19, 56);
+      ctx.fillStyle = "#52525b";
+      ctx.fillRect(-20, -14 + legSwing * 0.4, 19, 14);
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(-20, -68 + legSwing * 0.4, 19, 68);
+
+      // Pierna derecha
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(1, -68 - legSwing * 0.4, 19, 56);
+      ctx.fillStyle = "#52525b";
+      ctx.fillRect(1, -14 - legSwing * 0.4, 19, 14);
+      ctx.strokeRect(1, -68 - legSwing * 0.4, 19, 68);
+
+      // Torso (camisa celeste)
+      ctx.fillStyle = "#06b6d4";
+      ctx.fillRect(-22, -134, 44, 66);
+      // Cuello piel
+      ctx.fillStyle = "#c68642";
+      ctx.fillRect(-8, -134, 16, 8);
+      ctx.strokeRect(-22, -134, 44, 66);
+
+      // Brazo izquierdo animado
+      ctx.save();
+      ctx.translate(-22, -130);
+      ctx.rotate(-walk * 0.25);
+      ctx.fillStyle = "#06b6d4";
+      ctx.fillRect(-16, 0, 16, 20);
+      ctx.fillStyle = "#c68642";
+      ctx.fillRect(-16, 20, 16, 42);
+      ctx.strokeRect(-16, 0, 16, 62);
+      ctx.restore();
+
+      // Cabeza de Steve
+      const headTilt = Math.sin(t * 2.2) * 0.04;
+      ctx.save();
+      ctx.translate(0, -134);
+      ctx.rotate(headTilt);
+
+      // Piel
+      ctx.fillStyle = "#c68642";
+      ctx.fillRect(-24, -48, 48, 48);
+      // Cabello marrón
+      ctx.fillStyle = "#3e2723";
+      ctx.fillRect(-24, -48, 48, 13);
+      ctx.fillRect(-24, -35, 6, 7);
+      ctx.fillRect(18, -35, 6, 7);
+
+      // Ojos (parpadeo ocasional)
+      const parpadeo = Math.sin(t * 1.3) > 0.97;
+      if (parpadeo) {
+        ctx.fillStyle = "#3e2723";
+        ctx.fillRect(-17, -25, 11, 3);
+        ctx.fillRect(6, -25, 11, 3);
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(-17, -27, 11, 6);
+        ctx.fillRect(6, -27, 11, 6);
+        ctx.fillStyle = "#312e81";
+        ctx.fillRect(-11, -27, 5, 6);
+        ctx.fillRect(6, -27, 5, 6);
+      }
+
+      // Cejas (fruncidas si está en modo alerta)
+      if (estadoMundo.alerta) {
+        ctx.fillStyle = "#3e2723";
+        ctx.fillRect(-17, -31, 11, 3);
+        ctx.fillRect(6, -31, 11, 3);
+      }
+
+      // Nariz y barba/boca
+      ctx.fillStyle = "#a1622f";
+      ctx.fillRect(-4, -21, 8, 5);
+      ctx.fillStyle = "#4e342e";
+      ctx.fillRect(-11, -13, 22, 4);
+      ctx.fillRect(-11, -13, 4, 9);
+      ctx.fillRect(7, -13, 4, 9);
+
+      ctx.strokeRect(-24, -48, 48, 48);
+      ctx.restore();
+
+      // Brazo derecho levantado sosteniendo el celular
+      ctx.save();
+      ctx.translate(22, -124);
+      ctx.rotate(-0.55);
+      ctx.fillStyle = "#06b6d4";
+      ctx.fillRect(0, 0, 16, 18);
+      ctx.fillStyle = "#c68642";
+      ctx.fillRect(0, 18, 16, 40);
+      ctx.strokeRect(0, 0, 16, 58);
+
+      // Celular en la mano de Steve
+      ctx.translate(8, 52);
+      ctx.rotate(0.45);
+      ctx.fillStyle = "#18181b";
+      ctx.fillRect(-18, -32, 36, 58);
+      ctx.strokeStyle = "#000";
+      ctx.strokeRect(-18, -32, 36, 58);
+      // Pantalla iluminada del celular en la mano
+      ctx.fillStyle = estadoMundo.alerta ? "#ef4444" : "#38bdf8";
+      ctx.fillRect(-14, -26, 28, 46);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function render(now) {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      tiempo += dt;
+
+      // Interpolación suave de cámara
+      const targetZoom = estadoMundo.zoomCelular ? 1.55 : 1;
+      const targetY = estadoMundo.zoomCelular ? -h * 0.08 : 0;
+      estadoMundo.camZoom += (targetZoom - estadoMundo.camZoom) * Math.min(1, dt * 4);
+      estadoMundo.camOffsetY += (targetY - estadoMundo.camOffsetY) * Math.min(1, dt * 4);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2 + estadoMundo.camOffsetY);
+      ctx.scale(estadoMundo.camZoom, estadoMundo.camZoom);
+      ctx.translate(-w / 2, -h / 2);
+
+      // Cielo
+      const grad = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+      if (estadoMundo.alerta) {
+        grad.addColorStop(0, "#1e1b4b");
+        grad.addColorStop(0.65, "#450a0a");
+        grad.addColorStop(1, "#7f1d1d");
+      } else {
+        grad.addColorStop(0, "#0284c7");
+        grad.addColorStop(0.65, "#38bdf8");
+        grad.addColorStop(1, "#bae6fd");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(-w * 0.3, -h * 0.3, w * 1.6, h * 1.6);
+
+      // Sol / Luna roja cuadrada
+      ctx.fillStyle = estadoMundo.alerta ? "#ef4444" : "#fde047";
+      ctx.fillRect(w * 0.76, h * 0.12, 42, 42);
+      ctx.strokeStyle = estadoMundo.alerta ? "#991b1b" : "#eab308";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(w * 0.76, h * 0.12, 42, 42);
+
+      // Nubes cuadradas
+      nubes.forEach((n) => {
+        if (!estadoMundo.zoomCelular) n.x -= n.v * dt * 0.15;
+        if (n.x < -0.25) n.x = 1.15;
+        const nx = n.x * w;
+        const ny = n.y * h;
+        ctx.fillStyle = estadoMundo.alerta ? "rgba(148,163,184,0.35)" : "rgba(255,255,255,0.85)";
+        ctx.fillRect(nx, ny, 90 * n.s, 20 * n.s);
+        ctx.fillRect(nx + 18 * n.s, ny - 10 * n.s, 52 * n.s, 10 * n.s);
+      });
+
+      // Partículas flotando
+      particulas.forEach((p) => {
+        p.y -= p.speed * dt * 0.25;
+        if (p.y < 0) p.y = 0.76;
+        ctx.fillStyle = estadoMundo.alerta ? "rgba(248,113,113,0.45)" : "rgba(255,255,255,0.35)";
+        ctx.fillRect(p.x * w, p.y * h, p.size, p.size);
+      });
+
+      const groundY = h * 0.76;
+
+      // Árboles decorativos a los costados
+      dibujarArbol(w * 0.12, groundY);
+      dibujarArbol(w * 0.84, groundY);
+
+      // Suelo de bloques de césped y tierra
+      const blockSize = 36;
+      const scrollOffset = estadoMundo.zoomCelular ? 0 : (tiempo * 35) % blockSize;
+      for (let gx = -blockSize * 2; gx < w + blockSize * 2; gx += blockSize) {
+        dibujarBloque(gx - scrollOffset, groundY, blockSize, "#4ade80", "#16a34a");
+        for (let gy = groundY + blockSize; gy < h + blockSize; gy += blockSize) {
+          dibujarBloque(gx - scrollOffset, gy, blockSize, "#78350f", "#5d4037");
+        }
+      }
+
+      // Cartel flotante de BIM en plano abierto (Escenas 1 y 8)
+      if (!estadoMundo.zoomCelular && estadoMundo.logoImg.complete) {
+        const floatY = Math.sin(tiempo * 3) * 6;
+        const boxW = 92;
+        const boxH = 92;
+        const bx = w * 0.5 + 38;
+        const by = groundY - 175 + floatY;
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(bx - 5, by - 5, boxW + 10, boxH + 10);
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx - 5, by - 5, boxW + 10, boxH + 10);
+        ctx.drawImage(estadoMundo.logoImg, bx, by, boxW, boxH);
+      }
+
+      // Dibujar a Steve
+      const steveX = estadoMundo.zoomCelular ? w * 0.5 - 38 : w * 0.5 - 32;
+      dibujarSteve(steveX, groundY, tiempo);
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+
+    // ================= LÓGICA DE ESCENAS Y NARRACIÓN =================
+    const escenas = [
+      {
+        titulo: "Escena 1 • Advertencia",
+        img: "BIM.png",
+        zoom: false,
+        alerta: false,
+        llamada: false,
+        voz: "Te cuento por qué no recomiendo usar la billetera digital Bim. Esta es mi experiencia real."
+      },
+      {
+        titulo: "Escena 2 • El saldo baja sin aviso",
+        img: "Captura1.jpg",
+        zoom: true,
+        alerta: true,
+        llamada: false,
+        voz: "Tenía más de cuatrocientos soles, y al revisar me encuentro con doscientos veintiséis soles, sin entender qué pasó."
+      },
+      {
+        titulo: "Escena 3 • Envío captura y reclamo",
+        img: "Captura2.jpg",
+        zoom: true,
+        alerta: true,
+        llamada: false,
+        voz: "Les mando la captura mostrando el saldo que me figura en la aplicación y pido que me expliquen qué está pasando."
+      },
+      {
+        titulo: "Escena 4 • Promesa de 48 horas hábiles",
+        img: "Captura3.jpg",
+        zoom: true,
+        alerta: true,
+        llamada: false,
+        voz: "Me dicen que espere un plazo de cuarenta y ocho horas hábiles, mientras reclamo que son doscientos dieciocho soles con cincuenta céntimos descontados."
+      },
+      {
+        titulo: "Escena 5 • Sin débito y espera al lunes",
+        img: "Captura4.jpg",
+        zoom: true,
+        alerta: true,
+        llamada: false,
+        voz: "Lo peor es que ni siquiera sale debitado en los movimientos, y me toca esperar hasta el lunes por una respuesta."
+      },
+      {
+        titulo: "Escena 6 • Escalan el caso sin respuesta",
+        img: "Captura5.jpg",
+        img2: "Captura6.jpg",
+        zoom: true,
+        alerta: true,
+        llamada: false,
+        voz: "Escalan el caso, pero luego vuelvo a escribir pidiendo una solución y no me resuelven nada."
+      },
+      {
+        titulo: "Escena 7 • Llamada: 15 días sin devolución",
+        img: "",
+        zoom: true,
+        alerta: true,
+        llamada: true,
+        voz: "Llamé por teléfono y ahora me dicen que me darán una solución en quince días hábiles, pero no la devolución de mi dinero."
+      },
+      {
+        titulo: "Escena 8 • Cuida tu dinero",
+        img: "BIM.png",
+        zoom: false,
+        alerta: false,
+        llamada: false,
+        voz: "Piénsalo bien antes de dejar tu dinero aquí, y comparte para que a nadie más le pase lo mismo."
+      }
+    ];
+
+    const phoneOverlay = document.getElementById("phone-overlay");
+    const phoneImg = document.getElementById("phone-img");
+    const callCard = document.getElementById("call-card");
+    const hudStep = document.getElementById("hud-step");
+    const subHead = document.getElementById("sub-head");
+    const subBody = document.getElementById("sub-body");
+    const xpFill = document.getElementById("xp-fill");
+    const replayBox = document.getElementById("replay-box");
+
+    let idx = 0;
+    let pausado = false;
+    let tSig = null;
+    let tSwap = null;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function elegirVozHombre() {
+      const voces = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("es"));
+      const masculinas = ["pablo", "jorge", "raul", "raúl", "alvaro", "álvaro", "diego", "carlos", "miguel", "male", "hombre"];
+      return voces.find(v => masculinas.some(m => v.name.toLowerCase().includes(m))) || voces[0] || null;
+    }
+
+    function limpiar() {
+      clearTimeout(tSig);
+      clearTimeout(tSwap);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function narrar(texto, done) {
+      if (!("speechSynthesis" in window)) {
+        tSig = setTimeout(done, 4500);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-PE";
+      u.rate = 0.98;
+      u.pitch = 0.84;
+      const v = elegirVozHombre();
+      if (v) u.voice = v;
+
+      let ok = false;
+      const fin = () => {
+        if (ok) return;
+        ok = true;
+        clearTimeout(backup);
+        if (!pausado && done) tSig = setTimeout(done, 600);
+      };
+
+      u.onend = fin;
+      u.onerror = fin;
+      const backup = setTimeout(fin, Math.max(4200, texto.length * 76));
+      window.speechSynthesis.speak(u);
+    }
+
+    function irEscena(i) {
+      limpiar();
+      idx = Math.max(0, Math.min(i, escenas.length - 1));
+      const e = escenas[idx];
+
+      hudStep.textContent = `ESCENA ${idx + 1} / ${escenas.length}`;
+      subHead.textContent = e.titulo;
+      subBody.textContent = e.voz;
+      xpFill.style.width = `${((idx + 1) / escenas.length) * 100}%`;
+      replayBox.style.display = idx === escenas.length - 1 ? "block" : "none";
+
+      estadoMundo.alerta = e.alerta;
+      estadoMundo.zoomCelular = e.zoom;
+
+      // Mostrar u ocultar el celular con zoom
+      phoneOverlay.classList.toggle("zoomed", e.zoom);
+
+      if (e.llamada) {
+        phoneImg.style.display = "none";
+        callCard.style.display = "flex";
+      } else {
+        callCard.style.display = "none";
+        phoneImg.style.display = "block";
+        phoneImg.src = e.img;
+        if (e.img2) {
+          tSwap = setTimeout(() => {
+            if (!pausado && idx === i) phoneImg.src = e.img2;
+          }, 2800);
+        }
+      }
+
+      narrar(e.voz, () => {
+        if (idx + 1 < escenas.length) irEscena(idx + 1);
+      });
+    }
+
+    document.getElementById("play-btn").addEventListener("click", () => {
+      document.getElementById("start-screen").style.display = "none";
+      irEscena(0);
+    });
+
+    document.getElementById("btn-pause").addEventListener("click", (ev) => {
+      pausado = !pausado;
+      ev.target.textContent = pausado ? "▶ Seguir" : "⏸ Pausa";
+      if (pausado) limpiar();
+      else irEscena(idx);
+    });
+
+    document.getElementById("btn-next").addEventListener("click", () => {
+      pausado = false;
+      document.getElementById("btn-pause").textContent = "⏸ Pausa";
+      irEscena(idx + 1 < escenas.length ? idx + 1 : 0);
+    });
+  </script>
+</body>
+</html>
