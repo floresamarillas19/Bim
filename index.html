@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caso BIM - Historia Animada</title>
+  <style>
+    :root {
+      --bg-top: #171524;
+      --bg-mid: #231d35;
+      --bg-bottom: #12101c;
+      --accent-gold: #f3c669;
+      --accent-red: #e05a5a;
+      --text-main: #f8fafc;
+      --text-soft: #cbd5e1;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: #07070b;
+      color: var(--text-main);
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Marco vertical estilo Reel / Historia */
+    .reel-frame {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 900px;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bottom) 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 500px) {
+      .reel-frame {
+        height: 94dvh;
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+    }
+
+    /* Arco luminoso decorativo tipo el video */
+    .arch-glow {
+      position: absolute;
+      top: 16%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78%;
+      height: 62%;
+      border-radius: 180px 180px 24px 24px;
+      border: 1.5px solid rgba(243, 198, 105, 0.22);
+      background: radial-gradient(circle at 50% 25%, rgba(243, 198, 105, 0.11), transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Pantalla de inicio */
+    #start-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 11, 18, 0.94);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+    }
+
+    .kicker-top {
+      font-size: 0.72rem;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    #start-screen h1 {
+      font-size: 1.8rem;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    #start-screen p {
+      font-size: 0.94rem;
+      color: var(--text-soft);
+      line-height: 1.5;
+      max-width: 320px;
+      margin-bottom: 24px;
+    }
+
+    .btn-play {
+      background: var(--accent-gold);
+      color: #16131d;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 28px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(243, 198, 105, 0.3);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-play:active {
+      transform: scale(0.96);
+    }
+
+    /* Cabecera y subtítulos superiores (estilo del video) */
+    .top-header {
+      position: relative;
+      z-index: 20;
+      padding: 18px 20px 8px;
+      text-align: center;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.72rem;
+      color: var(--text-soft);
+    }
+
+    .mini-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    .chapter-label {
+      font-size: 0.68rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .subtitle-line {
+      font-size: clamp(1.05rem, 4.4vw, 1.32rem);
+      line-height: 1.35;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.88);
+      min-height: 3.8em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      transition: opacity 0.3s ease;
+    }
+
+    .word {
+      display: inline-block;
+      transition: color 0.18s ease, transform 0.18s ease;
+    }
+
+    .word.active-word {
+      color: var(--accent-gold);
+      transform: translateY(-2px);
+    }
+
+    .word.alert-word {
+      color: #fca5a5;
+    }
+
+    /* Escenario central de ilustración y capturas */
+    .center-visual {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 20px;
+    }
+
+    .pill-tag {
+      background: rgba(18, 16, 28, 0.85);
+      border: 1px solid rgba(243, 198, 105, 0.45);
+      color: var(--accent-gold);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .illustration-box {
+      width: 100%;
+      max-width: 310px;
+      height: 330px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+
+    .illustration-box.zoom-in {
+      transform: scale(1.06);
+    }
+
+    .illustration-box svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Cuando se muestra una captura real */
+    .screenshot-card {
+      display: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(243, 198, 105, 0.45);
+      background: #0d0c14;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screenshot-card.show {
+      display: flex;
+      animation: popSmooth 0.55s ease;
+    }
+
+    @keyframes popSmooth {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .screenshot-card img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* Animaciones suaves de ilustración */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .anim-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* Pie inferior con barra fina */
+    .bottom-bar {
+      position: relative;
+      z-index: 20;
+      padding: 10px 20px 18px;
+      text-align: center;
+    }
+
+    .footer-note {
+      font-size: 0.74rem;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+    }
+
+    .progress-line {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-gold);
+      transition: width 0.25s linear;
+    }
+
+    #replay-btn {
+      display: none;
+      margin: 10px auto 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="reel-frame">
+    <div class="arch-glow"></div>
+
+    <!-- Pantalla inicial -->
+    <div id="start-screen">
+      <div class="kicker-top">Relato Visual • Caso BIM</div>
+      <h1>¿Por qué no recomiendo BIM?</h1>
+      <p>Descuento de S/ 218.50, capturas del chat y respuestas de soporte en formato animado.</p>
+      <button id="play-btn" class="btn-play">▶ Ver historia</button>
+    </div>
+
+    <!-- Cabecera y subtítulo iluminado -->
+    <header class="top-header">
+      <div class="top-meta">
+        <span id="scene-count">1 / 8</span>
+        <div class="mini-controls">
+          <button class="mini-btn" id="btn-pause">⏸ Pausa</button>
+          <button class="mini-btn" id="btn-next">Sig ⏭</button>
+        </div>
+      </div>
+      <div class="chapter-label" id="chapter-label">EXPERIENCIA REAL</div>
+      <div class="subtitle-line" id="subtitle-line"></div>
+    </header>
+
+    <!-- Centro: Ilustración vectorial o captura -->
+    <main class="center-visual">
+      <div class="pill-tag" id="pill-tag">BILLETERA DIGITAL BIM</div>
+
+      <div class="illustration-box" id="illustration-box">
+        <!-- SVG 1: Persona con celular y signo de alerta -->
+        <svg id="svg-intro" class="anim-float" viewBox="0 0 300 320" style="display:none;">
+          <ellipse cx="150" cy="296" rx="85" ry="12" fill="rgba(0,0,0,0.35)"/>
+          <!-- Cuerpo estilizado -->
+          <path d="M92 290 C92 225, 208 225, 208 290 Z" fill="#3b5b8c"/>
+          <rect x="134" y="185" width="32" height="32" rx="10" fill="#d49b6a"/>
+          <!-- Cabeza -->
+          <rect x="112" y="105" width="76" height="86" rx="28" fill="#d49b6a"/>
+          <path d="M112 136 C112 96, 188 96, 188 136 C176 122, 124 122, 112 136 Z" fill="#231c1a"/>
+          <circle cx="137" cy="148" r="4.5" fill="#1e1b24"/>
+          <circle cx="163" cy="148" r="4.5" fill="#1e1b24"/>
+          <path d="M141 168 Q150 174 159 168" stroke="#5c3a28" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- Celular en mano -->
+          <rect x="176" y="176" width="54" height="88" rx="10" fill="#1f1d2b" stroke="#f3c669" stroke-width="2.5"/>
+          <circle cx="203" cy="220" r="14" fill="#e05a5a"/>
+          <text x="203" y="226" text-anchor="middle" fill="#fff" font-size="16" font-weight="bold">!</text>
+        </svg>
+
+        <!-- SVG 2: Saldo bajando / dinero -->
+        <svg id="svg-money" class="anim-float" viewBox="0 0 300 320" style="display:none;">
+          <ellipse cx="150" cy="295" rx="90" ry="12" fill="rgba(0,0,0,0.35)"/>
+          <rect x="70" y="65" width="160" height="190" rx="18" fill="#1e1b2b" stroke="#f3c669" stroke-width="2.5"/>
+          <text x="150" y="110" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="bold">SALDO EN APP</text>
+          <text x="150" y="152" text-anchor="middle" fill="#f3c669" font-size="26" font-weight="bold">S/ 226.57</text>
+          <rect x="92" y="176" width="116" height="44" rx="10" fill="rgba(224,90,90,0.2)" stroke="#e05a5a" stroke-width="1.8"/>
+          <text x="150" y="203" text-anchor="middle" fill="#fca5a5" font-size="15" font-weight="bold">- S/ 218.50</text>
+        </svg>
+
+        <!-- SVG 3: Plazo / Calendario -->
+        <svg id="svg-calendar" class="anim-float" viewBox="0 0 300 320" style="display:none;">
+          <ellipse cx="150" cy="295" rx="85" ry="12" fill="rgba(0,0,0,0.35)"/>
+          <rect x="75" y="75" width="150" height="175" rx="18" fill="#242038" stroke="#f3c669" stroke-width="2.5"/>
+          <path d="M75 118 H225" stroke="#f3c669" stroke-width="2"/>
+          <circle cx="110" cy="75" r="7" fill="#f3c669"/>
+          <circle cx="190" cy="75" r="7" fill="#f3c669"/>
+          <text id="cal-big-text" x="150" y="176" text-anchor="middle" fill="#f3c669" font-size="38" font-weight="bold">48h</text>
+          <text id="cal-sub-text" x="150" y="212" text-anchor="middle" fill="#cbd5e1" font-size="13">DÍAS HÁBILES</text>
+        </svg>
+
+        <!-- SVG 4: Llamada / Soporte -->
+        <svg id="svg-call" class="anim-float" viewBox="0 0 300 320" style="display:none;">
+          <circle cx="150" cy="155" r="82" fill="none" stroke="rgba(224,90,90,0.35)" stroke-width="3"/>
+          <circle cx="150" cy="155" r="62" fill="rgba(224,90,90,0.16)" stroke="#e05a5a" stroke-width="2.5"/>
+          <path d="M124 128 C124 120, 134 116, 140 123 L146 133 C149 138, 147 143, 142 146 L138 149 C142 157, 148 163, 156 167 L159 163 C162 158, 167 156, 172 159 L182 165 C189 171, 185 181, 177 181 C147 181, 124 158, 124 128 Z" fill="#f8fafc"/>
+          <text x="150" y="264" text-anchor="middle" fill="#fca5a5" font-size="14" font-weight="bold">SOLUCIÓN ≠ DEVOLUCIÓN</text>
+        </svg>
+
+        <!-- Capturas reales del usuario -->
+        <div class="screenshot-card" id="screenshot-card">
+          <img id="shot-img" src="BIM.png" alt="Captura del caso BIM" />
+        </div>
+      </div>
+    </main>
+
+    <!-- Pie inferior -->
+    <footer class="bottom-bar">
+      <div class="footer-note" id="footer-note">Relato con capturas y voz masculina</div>
+      <div class="progress-line">
+        <div id="progress-fill"></div>
+      </div>
+      <button class="mini-btn" id="replay-btn" onclick="irEscena(0)">↻ Ver de nuevo</button>
+    </footer>
+  </div>
+
+  <script>
+    const escenas = [
+      {
+        chapter: "EXPERIENCIA REAL",
+        pill: "BILLETERA DIGITAL BIM",
+        mode: "svg-intro",
+        zoom: false,
+        calBig: "",
+        calSub: "",
+        footer: "Mi experiencia con el saldo en BIM",
+        voz: "Te cuento por qué no recomiendo usar la billetera digital Bim. Esta es mi experiencia real."
+      },
+      {
+        chapter: "EL SALDO",
+        pill: "CAPTURA 1 • SALDO",
+        mode: "shot",
+        img: "Captura1.jpg",
+        zoom: true,
+        footer: "De más de S/ 400 a S/ 226.57 sin entender qué pasó",
+        voz: "Tenía más de cuatrocientos soles, y al revisar me encuentro con doscientos veintiséis soles, sin entender qué pasó."
+      },
+      {
+        chapter: "EL RECLAMO",
+        pill: "CAPTURA 2 • EVIDENCIA",
+        mode: "shot",
+        img: "Captura2.jpg",
+        zoom: true,
+        footer: "Enviando captura y pidiendo explicación por WhatsApp",
+        voz: "Les mando la captura mostrando el saldo que me figura en la aplicación y pido que me expliquen qué está pasando."
+      },
+      {
+        chapter: "PRIMER PLAZO",
+        pill: "CAPTURA 3 • 48 HORAS HÁBILES",
+        mode: "shot",
+        img: "Captura3.jpg",
+        zoom: true,
+        footer: "Reclamo de S/ 218.50 y plazo de 48 horas hábiles",
+        voz: "Me dicen que espere un plazo de cuarenta y ocho horas hábiles, mientras reclamo que son doscientos dieciocho soles con cincuenta céntimos descontados."
+      },
+      {
+        chapter: "SIN DÉBITO VISIBLE",
+        pill: "CAPTURA 4 • MOVIMIENTOS",
+        mode: "shot",
+        img: "Captura4.jpg",
+        zoom: true,
+        footer: "No figura debitado en movimientos y toca esperar al lunes",
+        voz: "Lo peor es que ni siquiera sale debitado en los movimientos, y me toca esperar hasta el lunes por una respuesta."
+      },
+      {
+        chapter: "SIN RESPUESTA",
+        pill: "CAPTURA 5 Y 6 • SEGUIMIENTO",
+        mode: "shot",
+        img: "Captura5.jpg",
+        img2: "Captura6.jpg",
+        zoom: true,
+        footer: "Escalan el caso, pero al escribir pidiendo solución no resuelven",
+        voz: "Escalan el caso, pero luego vuelvo a escribir pidiendo una solución y no me resuelven nada."
+      },
+      {
+        chapter: "LA LLAMADA",
+        pill: "15 DÍAS HÁBILES",
+        mode: "svg-call",
+        zoom: true,
+        footer: "Dicen que darán solución en 15 días hábiles, pero no la devolución",
+        voz: "Llamé por teléfono y ahora me dicen que me darán una solución en quince días hábiles, pero no la devolución de mi dinero."
+      },
+      {
+        chapter: "CIERRE",
+        pill: "CUIDA TU DINERO",
+        mode: "svg-money",
+        zoom: false,
+        footer: "Piénsalo bien antes de dejar tu saldo y comparte",
+        voz: "Piénsalo bien antes de dejar tu dinero aquí, y comparte para que a nadie más le pase lo mismo."
+      }
+    ];
+
+    const startScreen = document.getElementById("start-screen");
+    const sceneCount = document.getElementById("scene-count");
+    const chapterLabel = document.getElementById("chapter-label");
+    const subtitleLine = document.getElementById("subtitle-line");
+    const pillTag = document.getElementById("pill-tag");
+    const illustrationBox = document.getElementById("illustration-box");
+    const shotCard = document.getElementById("screenshot-card");
+    const shotImg = document.getElementById("shot-img");
+    const footerNote = document.getElementById("footer-note");
+    const progressFill = document.getElementById("progress-fill");
+    const replayBtn = document.getElementById("replay-btn");
+    const pauseBtn = document.getElementById("btn-pause");
+    const nextBtn = document.getElementById("btn-next");
+
+    const svgs = ["svg-intro", "svg-money", "svg-calendar", "svg-call"];
+
+    let idx = 0;
+    let pausado = false;
+    let tNext = null;
+    let tSwap = null;
+    let tWord = null;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function elegirVozHombre() {
+      const voces = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("es"));
+      const masculinas = ["pablo", "jorge", "raul", "raúl", "alvaro", "álvaro", "diego", "carlos", "miguel", "male", "hombre"];
+      return voces.find(v => masculinas.some(m => v.name.toLowerCase().includes(m))) || voces[0] || null;
+    }
+
+    function renderPalabras(frase) {
+      subtitleLine.innerHTML = "";
+      const palabras = frase.split(/\s+/);
+      palabras.forEach((p, i) => {
+        const span = document.createElement("span");
+        span.className = "word";
+        span.textContent = p;
+        if (["no", "desaparecieron", "descontados.", "devolución", "solución", "bim."].includes(p.toLowerCase())) {
+          span.classList.add("alert-word");
+        }
+        span.dataset.index = i;
+        subtitleLine.appendChild(span);
+      });
+      return subtitleLine.querySelectorAll(".word");
+    }
+
+    function animarResaltado(spans, duracionMs) {
+      clearInterval(tWord);
+      if (!spans.length) return;
+      let current = 0;
+      spans[0].classList.add("active-word");
+      const paso = Math.max(180, duracionMs / spans.length);
+      tWord = setInterval(() => {
+        spans.forEach(s => s.classList.remove("active-word"));
+        current++;
+        if (current < spans.length) {
+          spans[current].classList.add("active-word");
+        } else {
+          clearInterval(tWord);
+        }
+      }, paso);
+    }
+
+    function limpiar() {
+      clearTimeout(tNext);
+      clearTimeout(tSwap);
+      clearInterval(tWord);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function narrar(texto, done) {
+      const estimado = Math.max(4200, texto.length * 76);
+      const spans = renderPalabras(texto);
+      animarResaltado(spans, estimado);
+
+      if (!("speechSynthesis" in window)) {
+        tNext = setTimeout(done, estimado);
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-PE";
+      u.rate = 0.98;
+      u.pitch = 0.85;
+      const v = elegirVozHombre();
+      if (v) u.voice = v;
+
+      u.onboundary = (ev) => {
+        if (ev.name === "word" && spans.length) {
+          const charPos = ev.charIndex || 0;
+          const approxWord = Math.min(
+            spans.length - 1,
+            Math.floor((charPos / Math.max(1, texto.length)) * spans.length)
+          );
+          spans.forEach((s, i) => s.classList.toggle("active-word", i === approxWord));
+        }
+      };
+
+      let terminado = false;
+      const seguir = () => {
+        if (terminado) return;
+        terminado = true;
+        clearTimeout(respaldo);
+        clearInterval(tWord);
+        if (!pausado && done) tNext = setTimeout(done, 650);
+      };
+
+      u.onend = seguir;
+      u.onerror = seguir;
+      const respaldo = setTimeout(seguir, estimado);
+      window.speechSynthesis.speak(u);
+    }
+
+    function irEscena(i) {
+      limpiar();
+      idx = Math.max(0, Math.min(i, escenas.length - 1));
+      const e = escenas[idx];
+
+      sceneCount.textContent = `${idx + 1} / ${escenas.length}`;
+      chapterLabel.textContent = e.chapter;
+      pillTag.textContent = e.pill;
+      footerNote.textContent = e.footer;
+      progressFill.style.width = `${((idx + 1) / escenas.length) * 100}%`;
+      replayBtn.style.display = idx === escenas.length - 1 ? "inline-block" : "none";
+illustrationBox.classList.toggle("zoom-in", e.zoom);
+
+      svgs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+
+      if (e.mode === "shot") {
+        shotCard.classList.add("show");
+        shotImg.src = e.img;
+        if (e.img2) {
+          tSwap = setTimeout(() => {
+            if (!pausado && idx === i) shotImg.src = e.img2;
+          }, 2700);
+        }
+      } else {
+        shotCard.classList.remove("show");
+        const targetSvg = document.getElementById(e.mode);
+        if (targetSvg) targetSvg.style.display = "block";
+      }
+
+      narrar(e.voz, () => {
+        if (idx + 1 < escenas.length) irEscena(idx + 1);
+      });
+    }
+
+    document.getElementById("play-btn").addEventListener("click", () => {
+      startScreen.style.display = "none";
+      irEscena(0);
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      pausado = !pausado;
+      pauseBtn.textContent = pausado ? "▶ Seguir" : "⏸ Pausa";
+      if (pausado) limpiar();
+      else irEscena(idx);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      pausado = false;
+      pauseBtn.textContent = "⏸ Pausa";
+      irEscena(idx + 1 < escenas.length ? idx + 1 : 0);
+    });
+  </script>
+</body>
+</html>
+ 
